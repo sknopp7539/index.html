@@ -1,5 +1,205 @@
 <!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"># Create a fresh single-file mockup (index.html) and a ZIP for easy sharing.
+from datetime import date
+import zipfile
+
+html = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credentialing Mockup</title>
+<style>
+:root { --bg:#f7f7fb; --panel:#fff; --line:#e7e7ef; --text:#111; --muted:#666; --brand:#2563eb; --ok:#16a34a; --warn:#d97706; }
+* { box-sizing:border-box } html,body{height:100%} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);color:var(--text)}
+.app{display:flex;min-height:100vh} .sidebar{width:280px;background:var(--panel);border-right:1px solid var(--line);padding:16px}
+.brand{font-size:18px;font-weight:700;margin:0 0 8px 0} .credits{font-size:12px;color:var(--muted);margin-bottom:12px}
+.nav a{display:block;padding:8px 10px;color:inherit;text-decoration:none;border-radius:8px;margin-bottom:4px}
+.nav a.active,.nav a:hover{background:#eef2ff} .content{flex:1;padding:20px}
+.h1{font-size:22px;font-weight:700;margin:0 0 12px 0} .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.table{width:100%;border-collapse:collapse;font-size:14px} .table th,.table td{text-align:left;padding:8px;border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:#fff}
+.pill.ok{background:#ecfdf5;color:#065f46;border-color:#bbf7d0} .pill.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap} input[type=text],input[type=date],select{padding:8px;border:1px solid var(--line);border-radius:8px}
+button{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer} button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.small{font-size:12px;color:var(--muted)}
+</style></head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <h1 class="brand">Practice Admin</h1>
+    <div class="credits">Shareable Mockup</div>
+    <nav class="nav" id="nav"></nav>
+    <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+    <div class="small">Keyboard: <b>g d</b> Dashboard · <b>g p</b> Providers · <b>g m</b> Malpractice</div>
+  </aside>
+  <main class="content">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+      <div class="h1" id="pageTitle">Dashboard</div>
+      <div class="controls">
+        <input type="text" id="q" placeholder="Search providers or docs…" style="width:260px">
+        <button onclick="mock.search()">Search</button>
+      </div>
+    </header>
+
+    <section id="Dashboard" class="view">
+      <div class="card"><b>Status</b><pre id="statusBox" style="white-space:pre-wrap;background:#0b1020;color:#e6e8f2;padding:10px;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px"></pre></div>
+    </section>
+
+    <section id="Payers" class="view" hidden>
+      <div class="card">
+        <b>Add Payer</b>
+        <div class="controls" style="margin-top:8px">
+          <input id="payer_name" type="text" placeholder="Payer name">
+          <input id="payer_naic" type="text" placeholder="NAIC (optional)">
+          <input id="payer_eff" type="date" placeholder="Effective date">
+          <button class="primary" onclick="mock.addPayer()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_payers"><thead><tr><th>Name</th><th>NAIC</th><th>Effective</th><th>Termed</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="Insurance" class="view" hidden>
+      <div class="card">
+        <b>Add Policy</b>
+        <div class="controls" style="margin-top:8px">
+          <select id="pol_payer"></select>
+          <input id="pol_number" type="text" placeholder="Policy #">
+          <input id="pol_eff" type="date" placeholder="Effective">
+          <input id="pol_to" type="date" placeholder="Termed (optional)">
+          <button class="primary" onclick="mock.addPolicy()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_policies"><thead><tr><th>Policy #</th><th>Payer</th><th>Effective</th><th>Termed</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="Locations" class="view" hidden>
+      <div class="card">
+        <b>Add Location</b>
+        <div class="controls" style="margin-top:8px">
+          <input id="loc_name" type="text" placeholder="Location name">
+          <input id="loc_eff" type="date" placeholder="Effective date">
+          <button class="primary" onclick="mock.addLocation()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_locations"><thead><tr><th>Name</th><th>Effective</th><th>Termed</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="Providers" class="view" hidden>
+      <div class="card">
+        <b>Add Provider</b>
+        <div class="controls" style="margin-top:8px">
+          <input id="prov_first" type="text" placeholder="First name">
+          <input id="prov_last" type="text" placeholder="Last name">
+          <input id="prov_npi" type="text" placeholder="NPI (optional)">
+          <input id="prov_eff" type="date" placeholder="Effective date">
+          <button class="primary" onclick="mock.addProvider()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_providers"><thead><tr><th>Name</th><th>NPI</th><th>Effective</th><th>Termed</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="MalpracticeClaims" class="view" hidden>
+      <div class="card">
+        <b>New Claim</b>
+        <div class="controls" style="margin-top:8px">
+          <select id="claim_provider"></select>
+          <input id="claim_incident" type="date">
+          <select id="claim_status"><option value="open">Open</option><option value="closed">Closed</option><option value="settled">Settled</option></select>
+          <select id="claim_severity"><option value="">Severity</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select>
+          <button class="primary" onclick="mock.addClaim()">Create</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_claims"><thead><tr><th>#</th><th>Provider</th><th>Incident</th><th>Status</th><th>Severity</th><th>Docs</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card" id="docs_panel" hidden>
+        <div class="controls">
+          <input type="file" id="doc_file">
+          <button onclick="mock.uploadDoc()">Upload & OCR</button>
+          <span class="small">Claim <span id="docs_claimid"></span></span>
+        </div>
+        <table class="table" id="tbl_docs"><thead><tr><th>File</th><th>Type</th><th>Uploaded</th><th>OCR</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="Verifications" class="view" hidden>
+      <div class="card">
+        <b>New Verification Task</b>
+        <div class="controls" style="margin-top:8px">
+          <select id="ver_provider"></select>
+          <select id="ver_type"><option value="license">License</option><option value="npi">NPI</option><option value="oig_leie">OIG LEIE</option><option value="sam">SAM</option><option value="dea">DEA</option></select>
+          <button class="primary" onclick="mock.addVerification()">Create</button>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table" id="tbl_verif"><thead><tr><th>ID</th><th>Provider</th><th>Type</th><th>Status</th><th>Outcome</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="Reports" class="view" hidden>
+      <div class="card"><b>At-a-glance</b><div class="small">Counts update as you add/terminate/reinstate items.</div></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const DB_KEY='cred_mvp_db_v3'; const TODAY=new Date().toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,10); const now=()=>new Date().toISOString();
+const dd=s=>s?s:'—'; const stateFrom=(eff,to)=>{const t=to?new Date(to):null; const e=eff?new Date(eff):null; const d=new Date(TODAY); if(t&&t<=d)return'Termed'; if(e&&e>d)return'Pending'; return'Active';};
+const seed={payers:[{id:uid(),name:'Acuity Insurance',naic:'12345',eff:TODAY,to:null},{id:uid(),name:'Coverys',naic:'42846',eff:TODAY,to:null}],policies:[],locations:[{id:uid(),name:'HQ Clinic',eff:TODAY,to:null},{id:uid(),name:'East Clinic',eff:TODAY,to:null}],providers:[{id:uid(),first:'Jane',last:'Doe',npi:'1234567890',eff:TODAY,to:null},{id:uid(),first:'John',last:'Smith',npi:'1098765432',eff:TODAY,to:null}],claims:[],documents:[],verifications:[]};
+const store={load(){const r=localStorage.getItem(DB_KEY); if(!r){localStorage.setItem(DB_KEY,JSON.stringify(seed)); return structuredClone(seed);} try{return JSON.parse(r);}catch{localStorage.removeItem(DB_KEY); return structuredClone(seed);}}, save(db){localStorage.setItem(DB_KEY,JSON.stringify(db));}};
+const pages=[['Dashboard','#/dashboard'],['Payers','#/payers'],['Insurance (Policies)','#/insurance'],['Locations','#/locations'],['Providers','#/providers'],['Malpractice Claims','#/malpractice-claims'],['Verifications','#/verifications'],['Reports','#/reports']];
+const router={init(){const nav=document.getElementById('nav'); nav.innerHTML=pages.map(([l,h])=>'<a href=\"'+h+'\" data-href=\"'+h+'\">'+l+'</a>').join(''); window.addEventListener('hashchange',router.render); if(!location.hash) location.hash='#/payers'; router.render();}, go(h){location.hash=h;}, render(){const h=location.hash; document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-href')===h)); document.getElementById('pageTitle').textContent=(pages.find(p=>p[1]===h)||['Dashboard'])[0]; document.querySelectorAll('.view').forEach(v=>v.hidden=true); const map={'#/dashboard':'Dashboard','#/payers':'Payers','#/insurance':'Insurance','#/locations':'Locations','#/providers':'Providers','#/malpractice-claims':'MalpracticeClaims','#/verifications':'Verifications','#/reports':'Reports'}; const id=map[h]; if(id) document.getElementById(id).hidden=false; mock.refresh(); ['prov_eff','payer_eff','loc_eff','pol_eff'].forEach(id=>{const el=document.getElementById(id); if(el && !el.value) el.value=TODAY;});}};
+const mock={get db(){return store.load();}, set db(v){store.save(v);}, refresh(){const db=mock.db; document.getElementById('statusBox').textContent=JSON.stringify({version:'shareable',date:new Date().toLocaleString(),counts:{payers:db.payers.length,policies:db.policies.length,locations:db.locations.length,providers:db.providers.length}},null,2);
+const tpay=document.querySelector('#tbl_payers tbody'); if(tpay) tpay.innerHTML=db.payers.map(p=>'<tr><td>'+p.name+'</td><td>'+(p.naic||'—')+'</td><td>'+dd(p.eff)+'</td><td>'+dd(p.to)+'</td><td><span class=\"pill '+(stateFrom(p.eff,p.to)==='Active'?'ok':'warn')+'\">'+stateFrom(p.eff,p.to)+'</span></td><td><input type=\"date\" id=\"term_payer_'+p.id+'\" value=\"'+TODAY+'\" style=\"width:140px\"><button onclick=\"mock.termPayer(\\''+p.id+'\\')\">Terminate</button><button onclick=\"mock.reinstatePayer(\\''+p.id+'\\')\">Reinstate</button></td></tr>').join('');
+const selPayer=document.getElementById('pol_payer'); if(selPayer) selPayer.innerHTML=db.payers.map(p=>'<option value=\"'+p.id+'\">'+p.name+'</option>').join('');
+const tpol=document.querySelector('#tbl_policies tbody'); if(tpol) tpol.innerHTML=db.policies.map(po=>'<tr><td>'+po.number+'</td><td>'+((db.payers.find(p=>p.id===po.payer_id)||{}).name||'—')+'</td><td>'+dd(po.eff)+'</td><td>'+dd(po.to)+'</td><td><span class=\"pill '+(stateFrom(po.eff,po.to)==='Active'?'ok':'warn')+'\">'+stateFrom(po.eff,po.to)+'</span></td><td><input type=\"date\" id=\"term_pol_'+po.id+'\" value=\"'+TODAY+'\" style=\"width:140px\"><button onclick=\"mock.termPolicy(\\''+po.id+'\\')\">Terminate</button><button onclick=\"mock.reinstatePolicy(\\''+po.id+'\\')\">Reinstate</button></td></tr>').join('');
+const tloc=document.querySelector('#tbl_locations tbody'); if(tloc) tloc.innerHTML=db.locations.map(l=>'<tr><td>'+l.name+'</td><td>'+dd(l.eff)+'</td><td>'+dd(l.to)+'</td><td><span class=\"pill '+(stateFrom(l.eff,l.to)==='Active'?'ok':'warn')+'\">'+stateFrom(l.eff,l.to)+'</span></td><td><input type=\"date\" id=\"term_loc_'+l.id+'\" value=\"'+TODAY+'\" style=\"width:140px\"><button onclick=\"mock.termLocation(\\''+l.id+'\\')\">Terminate</button><button onclick=\"mock.reinstateLocation(\\''+l.id+'\\')\">Reinstate</button></td></tr>').join('');
+const tprov=document.querySelector('#tbl_providers tbody'); if(tprov) tprov.innerHTML=db.providers.map(pr=>'<tr><td>'+pr.last+', '+pr.first+'</td><td>'+(pr.npi||'—')+'</td><td>'+dd(pr.eff)+'</td><td>'+dd(pr.to)+'</td><td><span class=\"pill '+(stateFrom(pr.eff,pr.to)==='Active'?'ok':'warn')+'\">'+stateFrom(pr.eff,pr.to)+'</span></td><td><input type=\"date\" id=\"term_prov_'+pr.id+'\" value=\"'+TODAY+'\" style=\"width:140px\"><button onclick=\"mock.termProvider(\\''+pr.id+'\\')\">Terminate</button><button onclick=\"mock.reinstateProvider(\\''+pr.id+'\\')\">Reinstate</button></td></tr>').join('');
+const selProv=document.getElementById('claim_provider'); if(selProv) selProv.innerHTML=db.providers.map(p=>'<option value=\"'+p.id+'\">'+p.last+', '+p.first+'</option>').join('');
+const tcl=document.querySelector('#tbl_claims tbody'); if(tcl) tcl.innerHTML=db.claims.map(c=>'<tr><td><a href=\"javascript:void(0)\" onclick=\"mock.openDocs(\\''+c.id+'\\')\">'+c.id.slice(0,8)+'</a></td><td>'+((db.providers.find(p=>p.id===c.provider_id)||{}).last||'')+', '+((db.providers.find(p=>p.id===c.provider_id)||{}).first||'')+'</td><td>'+(c.incident||'—')+'</td><td>'+c.status+'</td><td>'+(c.severity||'—')+'</td><td><button onclick=\"mock.openDocs(\\''+c.id+'\\')\">View</button></td></tr>').join('');
+},
+addPayer(){const n=document.getElementById('payer_name').value.trim(); const na=document.getElementById('payer_naic').value.trim(); const eff=document.getElementById('payer_eff').value||TODAY; if(!n) return alert('Enter payer name'); const db=mock.db; db.payers.push({id:uid(),name:n,naic:na,eff,to:null}); mock.db=db; router.render();},
+addPolicy(){const pid=document.getElementById('pol_payer').value; const num=document.getElementById('pol_number').value.trim(); const eff=document.getElementById('pol_eff').value||TODAY; const to=document.getElementById('pol_to').value||null; if(!pid||!num) return alert('Choose payer + number'); const db=mock.db; db.policies.push({id:uid(),payer_id:pid,number:num,eff,to,status:'active'}); mock.db=db; router.render();},
+addLocation(){const name=document.getElementById('loc_name').value.trim(); const eff=document.getElementById('loc_eff').value||TODAY; if(!name) return alert('Enter location name'); const db=mock.db; db.locations.push({id:uid(),name,eff,to:null}); mock.db=db; router.render();},
+addProvider(){const f=document.getElementById('prov_first').value.trim(); const l=document.getElementById('prov_last').value.trim(); const n=document.getElementById('prov_npi').value.trim(); const eff=document.getElementById('prov_eff').value||TODAY; if(!f||!l) return alert('First & last required'); const db=mock.db; db.providers.push({id:uid(),first:f,last:l,npi:n||null,eff,to:null}); mock.db=db; router.render();},
+termPayer(id){const date=document.getElementById('term_payer_'+id).value||TODAY; const db=mock.db; const p=db.payers.find(x=>x.id===id); if(p){p.to=date; mock.db=db; router.render();}},
+termPolicy(id){const date=document.getElementById('term_pol_'+id).value||TODAY; const db=mock.db; const po=db.policies.find(x=>x.id===id); if(po){po.to=date; mock.db=db; router.render();}},
+termLocation(id){const date=document.getElementById('term_loc_'+id).value||TODAY; const db=mock.db; const l=db.locations.find(x=>x.id===id); if(l){l.to=date; mock.db=db; router.render();}},
+termProvider(id){const date=document.getElementById('term_prov_'+id).value||TODAY; const db=mock.db; const pr=db.providers.find(x=>x.id===id); if(pr){pr.to=date; mock.db=db; router.render();}},
+reinstatePayer(id){const db=mock.db; const p=db.payers.find(x=>x.id===id); if(p){p.to=null; mock.db=db; router.render();}},
+reinstatePolicy(id){const db=mock.db; const po=db.policies.find(x=>x.id===id); if(po){po.to=null; mock.db=db; router.render();}},
+reinstateLocation(id){const db=mock.db; const l=db.locations.find(x=>x.id===id); if(l){l.to=null; mock.db=db; router.render();}},
+reinstateProvider(id){const db=mock.db; const pr=db.providers.find(x=>x.id===id); if(pr){pr.to=null; mock.db=db; router.render();}},
+openDocs(id){const panel=document.getElementById('docs_panel'); if(panel) panel.hidden=false; const lab=document.getElementById('docs_claimid'); if(lab) lab.textContent=id.slice(0,8);},
+uploadDoc(){alert('Mock upload only in shareable demo.');},
+addVerification(){alert('Mock verification created.');},
+search(){alert('Mock search.');}};
+document.addEventListener('keydown',e=>{if(e.key==='g'){window.__g__=true; setTimeout(()=>window.__g__=false,800); return;} if(!window.__g__) return; const map={d:'#/dashboard',p:'#/providers',m:'#/malpractice-claims'}; if(map[e.key]) router.go(map[e.key]);});
+router.init();
+</script>
+</body></html>
+"""
+
+# Write files
+html_path = "/mnt/data/index.html"
+with open(html_path, "w", encoding="utf-8") as f:
+    f.write(html)
+
+zip_path = "/mnt/data/credentialing_mockup_shareable.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("index.html", html)
+    z.writestr("README.txt", "Upload index.html to a public GitHub repo root, then Settings → Pages → Deploy from a branch → main/(root).")
+
+print("Shareable file ready at:", html_path)
+print("ZIP ready at:", zip_path)
+
 <title>Credentialing Mockup v3</title>
 <style>
 :root { --bg:#f7f7fb; --panel:#fff; --line:#e7e7ef; --text:#111; --muted:#666; --brand:#2563eb; --ok:#16a34a; --warn:#d97706; }
